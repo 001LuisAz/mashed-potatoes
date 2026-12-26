@@ -531,11 +531,13 @@ function follow(dt,snap){
     cam.z+=(z-cam.z)*(snap?1:1-Math.exp(-2*dt));
     // the winner sits in the upper part of the screen, clear of the menu
     cam.x+=(w.x+w.vx*.2-cam.x)*k;cam.y+=(w.y+w.vy*.2+H*.24/cam.z-cam.y)*k;return}
-  if(ARENA()||G.hn>1){const m=mine(),f=closest(m,G.cars.filter(c=>c!==m&&c.dead<=0)),near=f&&dist(m,f)<700,k=snap?1:1-Math.exp(-4*dt);
+  if(ARENA()){const m=mine(),f=closest(m,G.cars.filter(c=>c!==m&&c.dead<=0)),near=f&&dist(m,f)<700,k=snap?1:1-Math.exp(-4*dt);
     const tx=m.x+(near?(f.x-m.x)*.3:0)+m.vx*.25,ty=m.y+(near?(f.y-m.y)*.3:0)+m.vy*.25;cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;cam.z+=(Z*.8-cam.z)*(snap?1:k*.4);return}
   const l=alive();if(!l.length)return;
   const b=box(l),vx=l.reduce((t,c)=>t+c.vx,0)/l.length,vy=l.reduce((t,c)=>t+c.vy,0)/l.length;
-  const want=Math.max(Z*ZOUT,Math.min(Z*ZIN,(W/2-MX-20)/(b.hx||1),(H/2-MY-20)/(b.hy||1)));
+  // online: every screen, big or small, must be able to show the whole shared limit
+  const far=NET.online&&G.hn>1?Math.min(Z*ZOUT,(W/2-MX)/380,(H/2-MY)/620):Z*ZOUT;
+  const want=Math.max(far,Math.min(Z*ZIN,(W/2-MX-20)/(b.hx||1),(H/2-MY-20)/(b.hy||1)));
   const k=snap?1:1-Math.exp(-5*dt);
   cam.x+=(b.x+vx*.2-cam.x)*k;cam.y+=(b.y+vy*.2-cam.y)*k;
   cam.z+=(want-cam.z)*(snap?1:1-Math.exp(-(want<cam.z?4:1.5)*dt));
@@ -777,7 +779,7 @@ function step(dt,auto){
     if(G.phase==='done')G.winT+=dt;
   }
   if(G.phase==='race'&&ARENA()&&G.time>=TIME){G.time=TIME;finish()}
-  if(G.phase==='race'&&!ARENA()&&!(NET.online&&G.hn>1)){const inRace=()=>alive().filter(c=>!(c.safe>0));let l=inRace();
+  if(G.phase==='race'&&!ARENA()){const inRace=()=>alive().filter(c=>!(c.safe>0));let l=inRace();
     while(l.length>1&&spread(box(l))>1){const c=straggler(l),gaps=l.filter(o=>o!==c).map(o=>{let d=c.i-o.i;if(d>N/2)d-=N;if(d<-N/2)d+=N;return d});
       const ahead=median(gaps)>0;wreck(c,(c===mine()?'You ':c.name+' ')+(ahead?'ran too far ahead!':'fell behind!'),ahead?'ahead':'behind');l=inRace()}}
   // car against car
