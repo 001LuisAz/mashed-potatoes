@@ -513,17 +513,16 @@ function straggler(list){
 function score(c,n){c.pts+=n}
 // remember who last hit a car, so a wreck shortly afterwards counts as their kill
 function hitBy(c,by){if(by!=null&&by!==c.id&&c.safe<=0){c.by=by;c.byT=4}}
-function wreck(c,msg,cause='wrecked'){debris(c,14);c.hp=0;c.dead=2.5;c.vx=c.vy=0;c.item=null;c.gun=0;spark(c.x,c.y,'#ff9a1f',110,.7);G.shake=c===mine()?.5:.25;
+function wreck(c,msg,cause='wrecked'){debris(c,14);c.hp=0;c.dead=1.5;c.vx=c.vy=0;c.item=null;c.gun=0;spark(c.x,c.y,'#ff9a1f',110,.7);G.shake=c===mine()?.5:.25;
   score(c,PTS[cause],cause);if(c.byT>0)score(G.cars[c.by],PTS.kill,'kill');c.byT=0;say(msg)}
 
-// wrecked cars come back just behind the pack
+// wrecked cars come back beside the pack, in the middle of the track, bridges included
 function rejoin(c){
   if(ARENA())return arenaSpawn(c);
-  const l=alive().sort((a,b)=>a.prog-b.prog),a=l[(l.length-1)>>1];let i=c.i;
-  if(a){i=(a.i-6+N)%N;let di=i-c.i;if(di>N/2)di-=N;if(di<-N/2)di+=N;c.prog+=di}
-  {const gp=zoneAt(i)||zoneAt(i+10);if(gp){const to=(gp.a-24+N)%N;let di=to-i;if(di>N/2)di-=N;if(di<-N/2)di+=N;c.prog+=di;i=to}}
-  const p=at(i,GRID[c.id]*KW[i]*.9);
-  Object.assign(c,{x:p.x,y:p.y,i,a:dirAt(i),vx:a?a.vx*.6:0,vy:a?a.vy*.6:0,hp:100,safe:2.5,mark:3,slip:0,stun:0,oily:0,wet:0,boost:0,dead:0,jam:0});
+  const l=alive().filter(o=>o.id!==c.id).sort((a,b)=>a.prog-b.prog),a=l[(l.length-1)>>1];let i=c.i;
+  if(a){i=(a.i-4+N)%N;let di=i-c.i;if(di>N/2)di-=N;if(di<-N/2)di+=N;c.prog+=di;c.i=i}
+  const gp=zoneAt(i),dir=dirAt(i),p=at(i,gp&&gp.type==='move'?shiftAt(gp,i,G.time):0),v=a?Math.hypot(a.vx,a.vy)*.5:0;
+  Object.assign(c,{x:p.x,y:p.y,i,a:dir,vx:Math.cos(dir)*v,vy:Math.sin(dir)*v,hp:100,safe:2.5,mark:3,slip:0,stun:0,oily:0,wet:0,boost:0,dead:0,jam:0});
 }
 function follow(dt,snap){
   if(G.phase==='done'){const w=G.cars[G.winId],k=snap?1:1-Math.exp(-5*dt),z=Z*1.8;
@@ -775,9 +774,9 @@ function step(dt,auto){
     if(G.phase==='done')G.winT+=dt;
   }
   if(G.phase==='race'&&ARENA()&&G.time>=TIME){G.time=TIME;finish()}
-  if(G.phase==='race'&&!ARENA()&&!(NET.online&&G.hn>1)){let l=alive();
+  if(G.phase==='race'&&!ARENA()&&!(NET.online&&G.hn>1)){const inRace=()=>alive().filter(c=>!(c.safe>0));let l=inRace();
     while(l.length>1&&spread(box(l))>1){const c=straggler(l),gaps=l.filter(o=>o!==c).map(o=>{let d=c.i-o.i;if(d>N/2)d-=N;if(d<-N/2)d+=N;return d});
-      const ahead=median(gaps)>0;wreck(c,(c===mine()?'You ':c.name+' ')+(ahead?'ran too far ahead!':'fell behind!'),ahead?'ahead':'behind');l=alive()}}
+      const ahead=median(gaps)>0;wreck(c,(c===mine()?'You ':c.name+' ')+(ahead?'ran too far ahead!':'fell behind!'),ahead?'ahead':'behind');l=inRace()}}
   // car against car
   for(let p=0;p<G.cars.length;p++)for(let q=p+1;q<G.cars.length;q++){const A=G.cars[p],B=G.cars[q];
     const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1;if(d>=48||A.dead>0||B.dead>0)continue;
