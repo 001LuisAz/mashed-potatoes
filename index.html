@@ -49,8 +49,10 @@ button{font:600 14px system-ui,sans-serif;color:#fff;background:#000a;border:1px
 #code{font-size:24px;letter-spacing:3px;color:#ffd93d}
 #lobby .cpu{display:flex;align-items:center;gap:10px}
 #lobby .cpu button{width:36px;height:36px;border-radius:10px;border:2px solid #fff4;background:#2a3140;color:#fff;font-size:20px;padding:0}
-#players{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-#players span{border:2px solid;border-radius:10px;padding:2px 8px;font-size:12px}
+#players{display:flex;gap:8px;margin-top:6px;overflow-x:auto;touch-action:pan-x}
+.who{flex:none;width:68px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.who i{font-style:normal;font-size:24px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:3px solid;background:#fff1}
+.who span{font-size:11px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #netmsg{font-size:12px;opacity:.7;margin-top:4px}
 #fs{position:fixed;z-index:8;right:calc(8px + env(safe-area-inset-right));top:146px;width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:12px;border:2px solid #fff4;background:#000a;color:#fff}
 #fs.menu{top:calc(6px + env(safe-area-inset-top))}
@@ -69,7 +71,31 @@ button{font:600 14px system-ui,sans-serif;color:#fff;background:#000a;border:1px
 .tile{padding:6px 2px;border-radius:12px;background:#fff1;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;font-size:11px}
 .tile canvas{width:62px;height:81px}
 .tile.on{border-color:#ffc21a;background:#ffc21a33}
-#go{margin-top:10px;background:#ffc21a;color:#111;border:0;font-size:18px;padding:14px}
+#go{flex:none;margin-top:8px;background:#ffc21a;color:#111;border:0;border-radius:14px;font-size:18px;font-weight:900;padding:13px}
+#menu{overflow-y:auto}
+#menu h3,#prof h3{font-size:13px;margin:8px 0 6px;text-transform:uppercase;letter-spacing:1px;opacity:.7}
+#menu #grid{min-height:180px}
+#menu #cards{flex:none;flex-wrap:nowrap;justify-content:flex-start;gap:8px;overflow-x:auto;touch-action:pan-x}
+#menu #cards[hidden],#mapinfo[hidden],#wait[hidden],#prof[hidden]{display:none}
+#menu .card{flex:none;width:124px;padding:0 0 4px;border-radius:12px;border-width:3px;color:#fff}
+#menu .card b{font-size:11px;margin-top:2px}#menu .card span{display:none}
+#menu .card.on{border-color:#ffc21a;background:#4a3d14}
+#cards.ro .card{pointer-events:none}#cards.ro .card:not(.on){opacity:.45}
+#mapinfo{font-size:14px;padding:10px;border-radius:12px;background:#fff1;text-align:center}
+#wait{margin-top:8px;padding:12px;text-align:center;font-weight:800;opacity:.8}
+#prof{position:fixed;inset:0;z-index:6;background:#14181f;color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box}
+#prof h1{font-size:24px;margin:44px 0 10px}
+#pback{position:absolute;left:10px;top:calc(8px + env(safe-area-inset-top));padding:8px 12px;border-radius:12px;border:2px solid #fff4;background:#fff1;color:#fff;font-size:14px;font-weight:700}
+#pname{flex:none;width:min(300px,100%);box-sizing:border-box;font-size:22px;font-weight:800;text-align:center;padding:10px;border-radius:14px;border:2px solid #fff4;background:#fff;color:#111;-webkit-user-select:text;user-select:text}
+#avs{display:grid;grid-template-columns:repeat(6,48px);gap:6px}
+#avs button{height:48px;font-size:28px;padding:0;border-radius:50%;border:3px solid transparent;background:#fff1}
+#avs button.on{border-color:#ffd93d;background:#ffd93d33}
+#shuffle{margin-top:6px;padding:6px 14px;border-radius:10px;border:2px solid #fff4;background:none;color:#fff;font-size:13px}
+#cols{display:grid;grid-template-columns:repeat(5,48px);gap:10px}
+#cols button{height:48px;border-radius:50%;border:4px solid #0000;padding:0}
+#cols button.on{border-color:#fff;box-shadow:0 0 0 3px #ffd93d}
+#cols button:disabled{opacity:.18}
+#pgo{flex:none;margin-top:18px;width:min(300px,100%);padding:14px;border-radius:40px;border:0;background:#ffd93d;color:#1d1b2e;font-size:20px;font-weight:900}
 </style>
 </head>
 <body>
@@ -78,12 +104,13 @@ button{font:600 14px system-ui,sans-serif;color:#fff;background:#000a;border:1px
 <div id="hint"></div>
 <div id="big"></div>
 <button id="startbtn" hidden>Start</button>
-<div id="end" hidden><h2 id="won"></h2><div id="ranks"></div><div class="acts"><button id="again">Rematch</button><button id="newcar">Change car</button><button id="newtrack">Change track</button><button id="exit">Exit game</button></div></div>
+<div id="end" hidden><h2 id="won"></h2><div id="ranks"></div><div class="acts"><button id="again">Rematch</button><button id="newcar">Back to lobby</button><button id="newtrack">Change track</button><button id="exit">Exit game</button></div></div>
 <div id="title" hidden><h1>Mashed Potatoes</h1><div id="modes"><button id="m-race"><b>Race</b><span>3 laps on any track</span></button><button id="m-derby"><b>Destruction Derby</b><span>4 minutes in the arena</span></button></div><button id="create" class="big">Create room</button><button id="join" class="big alt">Join room</button><div id="joinbox" hidden><input id="codein" inputmode="numeric" maxlength="4" placeholder="Code" aria-label="Room code"><button id="joingo">Join</button></div></div>
 <button id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
 <div id="toast" hidden></div>
-<div id="tracks" hidden><h1>Choose your track</h1><div id="cards"></div><button id="back">Back to cars</button></div>
-<div id="menu" hidden><button id="home">&lsaquo; Menu</button><h1 id="cartitle">Choose your car</h1><div id="lobby" hidden><div class="row"><span>Room <b id="code"></b></span><span class="cpu">CPUs <button id="cpuless" aria-label="Fewer computer cars">&minus;</button><b id="cpus"></b><button id="cpumore" aria-label="More computer cars">+</button></span></div><div id="players"></div><div id="netmsg"></div></div><div id="grid"></div><button id="go">Play</button></div>
+<div id="tracks" hidden><button id="back"></button></div>
+<div id="menu" hidden><button id="home">&lsaquo; Menu</button><h1 id="cartitle">Race lobby</h1><div id="lobby" hidden><div class="row"><span>Room <b id="code"></b></span><span class="cpu">CPUs <button id="cpuless" aria-label="Fewer computer cars">&minus;</button><b id="cpus"></b><button id="cpumore" aria-label="More computer cars">+</button></span></div><div id="players"></div><div id="netmsg"></div></div><h3>Your car</h3><div id="grid"></div><h3 id="maplabel">Pick the track</h3><div id="cards"></div><div id="mapinfo" hidden>Destruction derby coliseum, 4 minutes</div><button id="go">Start race</button><div id="wait" hidden>Waiting for the host to start&hellip;</div></div>
+<div id="prof" hidden><button id="pback">&lsaquo; Menu</button><h1>Who are you?</h1><input id="pname" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off" enterkeyhint="done"><h3>Avatar</h3><div id="avs"></div><button id="shuffle">More faces</button><h3>Color</h3><div id="cols"></div><button id="pgo">Continue</button></div>
 <div id="btns"><button id="reset">Restart</button><button id="mode"></button><button id="drop" disabled>Discard</button></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="net-supabase.js"></script>
@@ -438,6 +465,13 @@ function debris(c,n){for(let k=0;k<n;k++){const a=Math.random()*TAU,v=90+Math.ra
 let chosen=0;try{chosen=(+localStorage.getItem('skidline-car')||0)%CARS.length}catch(e){}
 
 let ME=0;const mine=()=>G.cars[ME];
+const COLORS=['#ff4438','#4f8dff','#53d43c','#ffd21f','#ff8c1a','#b56cff','#ff6fc0','#35e0e8','#f2f4f8','#a0724a'];
+const COLOR_NAMES=['Red','Blue','Green','Yellow','Orange','Purple','Pink','Cyan','White','Brown'];
+const FACES=['😎','🤠','🤖','👽','🥸','🤓','😈','👻','🐸','🐵','🦊','🐼','🐯','🐨','🐷','🦁','🐙','🦄','🐲','🥔','🤡','🎃','🐧','🐰'];
+const clean=v=>String(v??'').replace(/[<>&"'`]/g,'').replace(/\s+/g,' ').trim().slice(0,12);
+const faceOf=v=>FACES.includes(v)?v:'🥔',colOf=v=>Number.isInteger(v)&&v>=0&&v<COLORS.length?v:0;
+const PROFILE={name:'',av:FACES[Math.random()*FACES.length|0],col:0};
+try{const p=JSON.parse(localStorage.getItem('mashed-profile'));if(p){PROFILE.name=clean(p.name);PROFILE.av=faceOf(p.av);PROFILE.col=colOf(p.col)}}catch(e){}
 function newCar(i,off,skin,id,human){const p=at(i,off),name=id===ME?'You':human?'P'+(id+1):CARS[skin][0],color=CARS[skin][1];return{human:!!human,skin,id,x:p.x,y:p.y,a:dirAt(i),vx:0,vy:0,rev:false,i,prog:i-START,laps:0,hp:100,item:null,color,name,
   top:1,pts:PTS.start,laps:0,by:-1,byT:0,boost:0,slip:0,spin:0,stun:0,wet:0,oily:0,dead:0,safe:0,gun:0,cool:0,think:0,stuck:0,hurt:0}}
 function shuffled(){const t=[...TYPES];for(let i=t.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[t[i],t[j]]=[t[j],t[i]]}return t}
@@ -456,7 +490,8 @@ function reset(keep){
   for(const i of pool)if(skins.length<want&&!skins.some(k=>k===i||CARS[k][1].slice(0,3)===CARS[i][1].slice(0,3)))skins.push(i);
   for(const i of pool)if(skins.length<want&&!skins.includes(i))skins.push(i);
   G={cars:skins.map((k,id)=>newCar(START,GRID[[2,1,3,0,4][id]],k,id,id<people.length)),hn:people.length,pickups,barrels,drops:[],shots:[],strikes:[],fx:[],skids:[],phase:'wait',count:3,time:0,winner:null,msg:'',msgT:0,shake:0};
-  G.cars.forEach((c,id)=>{c.peer=people[id]?.peer||null;if(ARENA())arenaPlace(c,around(760,Math.PI/2+id/G.cars.length*TAU))});
+  const free=COLORS.map((c,i)=>i).filter(i=>!people.some(p=>p.col===i));
+  G.cars.forEach((c,id)=>{const p=people[id];c.name=p?p.name:CARS[c.skin][0];c.color=COLORS[p?p.col:free[id-people.length]];c.peer=p?.peer||null;if(ARENA())arenaPlace(c,around(760,Math.PI/2+id/G.cars.length*TAU))});
   touch=null;cam={x:0,y:0,z:1};follow(0,true);
 }
 
@@ -517,18 +552,18 @@ atlas.onload=()=>tiles.forEach((t,i)=>drawSkin(t.c.getContext('2d'),i,0,0,CW,CH)
 atlas.src='cars.webp';
 function menu(){$('tracks').hidden=true;
   if(NET.host){if(gm==='derby'){if(track!=='arena'){lastRace=track;setTrack('arena')}}else if(track==='arena')setTrack(lastRace)}
-  reset();G.phase='menu';$('menu').hidden=false;pick(chosen);lobbyUI();touch=null}
+  reset();G.phase='menu';$('menu').hidden=false;pick(chosen);previews();shownTrack='';lobbyUI();touch=null}
 let gm='race',lastRace='candy';try{gm=localStorage.getItem('skidline-mode')==='derby'?'derby':'race'}catch(e){}
 function setMode(m){gm=m;try{localStorage.setItem('skidline-mode',m)}catch(e){}for(const k of['race','derby']){$('m-'+k).classList.toggle('on',k===m);$('m-'+k).setAttribute('aria-pressed',k===m)}}
 const derby=()=>NET.host?gm==='derby':NET.snap?NET.snap.tr==='arena':false;
-const goLabel=()=>{$('go').textContent=(derby()?'Start derby with ':'Race with ')+CARS[chosen][0];$('cartitle').textContent=derby()?'Derby: pick a car':'Race: pick a car'};
+const goLabel=()=>{$('go').textContent=derby()?'Start derby':'Start race';$('cartitle').textContent=derby()?'Derby lobby':'Race lobby'};
 $('m-race').onclick=()=>setMode('race');$('m-derby').onclick=()=>setMode('derby');setMode(gm);
-$('go').onclick=()=>{$('menu').hidden=true;if(gm==='derby'){reset();return}$('tracks').hidden=false;previews()};
+$('go').onclick=()=>{$('menu').hidden=true;reset();start()};
 $('home').onclick=()=>quit();
 $('back').onclick=()=>{$('tracks').hidden=true;$('menu').hidden=false};
 const cards=Object.entries(TRACKS).filter(([id])=>id!=='arena').map(([id,t])=>{const b=document.createElement('button'),c=document.createElement('canvas');b.className='card';b.id='track-'+id;c.width=400;c.height=250;
   b.append(c);b.insertAdjacentHTML('beforeend','<b>'+t.name+'</b><span>'+t.blurb+'</span>');$('cards').append(b);
-  b.onclick=()=>{setTrack(id);try{localStorage.setItem('skidline-track',id)}catch(e){}lastRace=id;reset();$('tracks').hidden=true};return{id,c}});
+  b.onclick=()=>{setTrack(id);try{localStorage.setItem('skidline-track',id)}catch(e){}lastRace=id;reset();G.phase='menu';lobbyUI()};return{id,c}});
 // a small map of each track with a few of its own pictures
 function previews(){for(const{id,c}of cards){const x=c.getContext('2d'),t=TRACKS[id],Q=t.points;x.fillStyle=t.ground;x.fillRect(0,0,400,250);
   const xs=Q.map(p=>p[0]),ys=Q.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),f=Math.min(270/(x1-x0),214/(y1-y0));
@@ -544,7 +579,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();
   touch={id:e.pointerId,x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(touch&&e.pointerId===touch.id){touch.x=e.clientX;touch.y=e.clientY}});
 for(const ev of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(ev,e=>{if(touch&&e.pointerId===touch.id)touch=null});
-addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();if(!e.repeat)fire();return}if(e.key.toLowerCase()==='x')discard();keys[e.key]=1;if(e.key.startsWith('Arrow'))e.preventDefault();if(e.key==='Enter')start()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();if(!e.repeat)fire();return}if(e.key.toLowerCase()==='x')discard();keys[e.key]=1;if(e.key.startsWith('Arrow'))e.preventDefault();if(e.key==='Enter')start()});
 addEventListener('keyup',e=>keys[e.key]=0);
 addEventListener('blur',()=>{touch=null;for(const k in keys)keys[k]=0});
 addEventListener('gesturestart',e=>e.preventDefault());
@@ -561,7 +596,7 @@ $('reset').onclick=()=>{if(NET.host)menu();else quit()};
 function quit(){leave();$('menu').hidden=$('tracks').hidden=true;reset();G.phase='menu';$('title').hidden=false}
 $('again').onclick=()=>reset(G.cars.map(c=>c.skin));
 $('newcar').onclick=menu;
-$('newtrack').onclick=()=>{reset();$('tracks').hidden=false;previews()};
+$('newtrack').onclick=menu;
 $('exit').onclick=()=>{quit();if(fsOn())fsToggle()};
 const fsOn=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 let toastT=0;
@@ -1208,7 +1243,7 @@ function draw(){
   if(me.dead<=0&&(G.phase==='wait'||G.phase==='count'||me.mark>0||G.phase==='race'&&G.time%8<1.5)){
     const bob=Math.abs(Math.sin(performance.now()/160))*12;g.save();g.translate(me.x,me.y-64-bob);g.lineJoin='round';
     const head=()=>{g.beginPath();for(const[i,p]of[[-7,-30],[7,-30],[7,-12],[17,-12],[0,8],[-17,-12],[-7,-12]].entries())i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);g.closePath()};
-    head();g.strokeStyle='#111';g.lineWidth=7;g.stroke();g.fillStyle='#fff';g.fill();g.restore()}
+    head();g.strokeStyle='#111';g.lineWidth=7;g.stroke();g.fillStyle=me.color;g.fill();g.restore()}
   const l=alive();if(G.phase==='race'&&l.length>1&&spread(box(l))>.82&&(G.time*6|0)%2){const c=straggler(l);g.strokeStyle='#ff3b30';g.lineWidth=5;g.beginPath();g.arc(c.x,c.y,36,0,TAU);g.stroke()}
   for(const p of G.shots)p.kind==='bullet'?line([[p.x,p.y],[p.x-p.vx*.018,p.y-p.vy*.018]],4,'#ffe27a'):missile(p);
   for(const f of G.fx){const q=f.t/f.life;g.globalAlpha=1-q;
@@ -1244,10 +1279,10 @@ function hud(){
   $('hint').textContent=G.phase==='menu'?'':G.phase==='wait'?(ARENA()?'4 minutes of carnage, most points wins.':'3 laps, most points wins.')+(NET.host?' Drag to drive, second finger uses a booster.':' Waiting for the host to start.'):G.phase!=='done'&&G.msgT>0?G.msg:'';
   const over=G.phase==='done'&&G.winT>.8;
   if($('end').hidden===over){$('end').hidden=!over;
-    if(over){$('won').textContent=G.winId===ME?'You win!':G.winner+' wins';$('again').hidden=$('newcar').hidden=!NET.host;$('newtrack').hidden=!NET.host||ARENA();
+    if(over){$('won').textContent=G.winId===ME?'You win!':G.winner+' wins';$('again').hidden=$('newcar').hidden=!NET.host;$('newtrack').hidden=true;
       $('ranks').innerHTML=standings().map((c,k)=>'<div style="color:'+c.color+'"><span>'+(k+1)+'. '+c.name+'</span><b>'+c.pts.toLocaleString('en-US')+'</b></div>').join('')}}
   $('btns').style.visibility=G.phase==='done'?'hidden':'';
-  $('fs').classList.toggle('menu',!($('menu').hidden&&$('tracks').hidden&&$('title').hidden));
+  $('fs').classList.toggle('menu',!($('menu').hidden&&$('tracks').hidden&&$('title').hidden&&$('prof').hidden));
   const k=me.item||'';if(k!==shown){shown=k;$('drop').disabled=!k;}
 }
 /* ---------- derby arena: the track is a ring so wide that it fills the whole coliseum ---------- */
@@ -1327,19 +1362,44 @@ function drawGaps(){
 const NET={host:true,online:false,room:null,code:'',status:'',guests:[],use:0,drop:0,seq:0,ev:[],seen:0,snap:null,lost:0,off:[]};
 let cpuN=3;try{const v=localStorage.getItem('skidline-cpus');if(v!==null)cpuN=Math.max(0,Math.min(4,+v|0))}catch(e){}
 const num=(v,d=0)=>Number.isFinite(+v)?+v:d,skinOf=v=>Math.max(0,Math.min(CARS.length-1,num(v)|0));
-const humans=()=>[{skin:chosen},...NET.guests.map(p=>({skin:skinOf(p.presence.car),peer:p.peer}))];
+function humans(){ // the host decides who gets which colour: first come, first served
+  const taken=new Set(),give=c=>{let k=colOf(c);if(taken.has(k))k=COLORS.findIndex((x,i)=>!taken.has(i));taken.add(k);return k};
+  return[{skin:chosen,name:PROFILE.name||'Player 1',av:PROFILE.av,col:give(PROFILE.col)},
+    ...NET.guests.map((p,k)=>{const v=p.presence;return{skin:skinOf(v.car),peer:p.peer,name:clean(v.name)||'Player '+(k+2),av:faceOf(v.av),col:give(v.col)}})]}
+const lobbyPlayers=()=>NET.host?humans():(Array.isArray(NET.snap?.pl)?NET.snap.pl:[]).slice(0,4).map(([peer,name,av,col])=>({peer,name:clean(name),av:faceOf(av),col:colOf(col),me:peer===NET.peer}));
 const cpuMax=()=>Math.min(4,5-humans().length),cpus=()=>Math.min(cpuN,cpuMax());
 function note(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,4000)}
+let shownTrack='';
 function lobbyUI(){
-  const inRoom=!!NET.code;goLabel();$('lobby').hidden=!inRoom;if(!inRoom)return;
-  $('code').textContent=NET.code;$('netmsg').textContent=NET.status;
-  const list=NET.host?humans().map((h,k)=>[(k?'Player '+(k+1):'You')+': '+CARS[h.skin][0],CARS[h.skin][1]])
-    :(NET.snap?NET.snap.sk.slice(0,num(NET.snap.hn,1)):[chosen]).map((v,k)=>[(NET.snap&&NET.snap.pe[k]===NET.peer?'You':k?'Player '+(k+1):'Host')+': '+CARS[skinOf(v)][0],CARS[skinOf(v)][1]]);
-  $('players').replaceChildren(...list.map(([t,col])=>{const e=document.createElement('span');e.textContent=t;e.style.borderColor=col;return e}));
-  $('cpus').textContent=NET.host?cpus():NET.snap?NET.snap.sk.length-num(NET.snap.hn,1):'-';
-  $('cpuless').hidden=$('cpumore').hidden=!NET.host;$('go').hidden=!NET.host;
+  const inRoom=!!NET.code;goLabel();$('lobby').hidden=!inRoom;
+  if(inRoom){
+    $('code').textContent=NET.code;$('netmsg').textContent=NET.status;
+    const people=lobbyPlayers(),n=NET.host?cpus():NET.snap?NET.snap.sk.length-num(NET.snap.hn,1):0;
+    const chip=(av,name,color)=>{const e=document.createElement('div'),f=document.createElement('i'),t=document.createElement('span');e.className='who';f.textContent=av;f.style.borderColor=color;t.textContent=name;t.style.color=color;e.append(f,t);return e};
+    $('players').replaceChildren(...people.map((p,k)=>chip(p.av,p.name+((NET.host?!k:p.me)?' (you)':''),COLORS[p.col])),...Array.from({length:Math.max(0,n)},(_,k)=>chip('💻','CPU '+(k+1),'#8b93a5')));
+    $('cpus').textContent=NET.host||NET.snap?Math.max(0,n):'-';
+  }
+  $('cpuless').hidden=$('cpumore').hidden=!NET.host;$('go').hidden=!NET.host;$('wait').hidden=NET.host;
+  const d=derby();$('maplabel').textContent=d?'Arena':NET.host?'Pick the track':'Track (the host picks)';
+  $('cards').hidden=d;$('mapinfo').hidden=!d;$('cards').classList.toggle('ro',!NET.host);
+  for(const{id,c}of cards){const on=id===track;c.parentNode.classList.toggle('on',on);c.parentNode.setAttribute('aria-pressed',on)}
+  if(!d&&shownTrack!==track&&!$('menu').hidden){const c=cards.find(k=>k.id===track);if(c){const b=c.c.parentNode,box=$('cards');box.scrollLeft=b.offsetLeft-box.offsetLeft-(box.clientWidth-b.offsetWidth)/2;shownTrack=track}}
 }
-function leave(){for(const f of NET.off)try{f()}catch(e){}NET.off=[];try{NET.room?.leave()}catch(e){}Object.assign(NET,{room:null,code:'',online:false,host:true,guests:[],snap:null,status:'',ev:[],seen:0,lost:0});ME=0;lobbyUI()}
+// name, avatar and colour, asked before the lobby
+let after=null,faces=[];
+function shuffleFaces(){faces=[PROFILE.av,...FACES.filter(f=>f!==PROFILE.av).sort(()=>Math.random()-.5).slice(0,11)]}
+function profileUI(){
+  const taken=new Set(NET.host?[]:lobbyPlayers().filter(p=>!p.me).map(p=>p.col));
+  if(taken.has(PROFILE.col))PROFILE.col=COLORS.findIndex((c,i)=>!taken.has(i));
+  $('avs').replaceChildren(...faces.map(f=>{const b=document.createElement('button');b.textContent=f;b.className=f===PROFILE.av?'on':'';b.setAttribute('aria-pressed',f===PROFILE.av);b.onclick=()=>{PROFILE.av=f;profileUI()};return b}));
+  $('cols').replaceChildren(...COLORS.map((c,i)=>{const b=document.createElement('button');b.style.background=c;b.disabled=taken.has(i);b.className=i===PROFILE.col?'on':'';b.setAttribute('aria-label',COLOR_NAMES[i]+(taken.has(i)?' (taken)':''));b.setAttribute('aria-pressed',i===PROFILE.col);b.onclick=()=>{PROFILE.col=i;profileUI()};return b}));
+}
+function askProfile(done){after=done;$('title').hidden=true;$('pname').value=PROFILE.name;shuffleFaces();profileUI();$('prof').hidden=false}
+$('shuffle').onclick=()=>{shuffleFaces();profileUI()};
+$('pback').onclick=()=>quit();
+$('pgo').onclick=()=>{PROFILE.name=clean($('pname').value);if(!PROFILE.name){$('pname').focus();return note('Type your name first.')}
+  try{localStorage.setItem('mashed-profile',JSON.stringify(PROFILE))}catch(e){}$('pname').blur();$('prof').hidden=true;after?.()};
+function leave(){for(const f of NET.off)try{f()}catch(e){}NET.off=[];try{NET.room?.leave()}catch(e){}$('prof').hidden=true;shownTrack='';Object.assign(NET,{ready:false,room:null,code:'',online:false,host:true,guests:[],snap:null,status:'',ev:[],seen:0,lost:0});ME=0;lobbyUI()}
 async function connect(code){
   const api=await window.claude?.use?.('room');if(!api)return null;
   try{return await api.join('skid-'+code)}catch(e){return null}
@@ -1352,32 +1412,33 @@ async function createRoom(){
   NET.off.push(room.onPeers(({peers})=>{
     const now=peers.filter(p=>!p.sameTab&&p.presence&&p.presence.g),keep=NET.guests.map(q=>now.find(p=>p.peer===q.peer)).filter(Boolean);
     for(const p of now)if(keep.length<3&&!keep.some(k=>k.peer===p.peer))keep.push(p);
-    const key=l=>l.map(p=>p.peer+':'+p.presence.car).join();const changed=key(keep)!==key(NET.guests);NET.guests=keep;
+    const key=l=>l.map(p=>[p.peer,p.presence.car,p.presence.name,p.presence.av,p.presence.col].join()).join(';');const changed=key(keep)!==key(NET.guests);NET.guests=keep;
     if(changed&&(G.phase==='menu'||G.phase==='wait')){const ph=G.phase;reset();G.phase=ph;lobbyUI()}
   }));
   lobbyUI();
 }
 async function joinRoom(code){
   leave();if(!/^\d{4}$/.test(code))return note('Type the 4 digit room code.');
-  NET.host=false;NET.code=code;NET.status='Looking for the room…';$('title').hidden=true;$('joinbox').hidden=true;$('tracks').hidden=true;reset();G.phase='menu';$('menu').hidden=false;pick(chosen);lobbyUI();
+  NET.host=false;NET.code=code;NET.status='Looking for the room…';$('joinbox').hidden=true;$('tracks').hidden=true;reset();G.phase='menu';
+  askProfile(()=>{NET.ready=true;const q=NET.snap,live=q&&q.ph!=='menu';$('menu').hidden=!!live;if(live)note('A match is running. You join the next one.');else{pick(chosen);previews();shownTrack='';lobbyUI()}});
   const room=await connect(code);if(NET.code!==code)return;
-  const back=t=>{leave();$('menu').hidden=true;$('title').hidden=false;note(t)};
+  const back=t=>{leave();$('title').hidden=false;$('menu').hidden=true;$('title').hidden=false;note(t)};
   if(!room)return back('Could not connect to the game server. Check your internet and try again.');
   NET.room=room;NET.online=true;let found=false;
   NET.off.push(room.onPeers(({peers})=>{
     NET.peer=(peers.find(p=>p.sameTab)||{}).peer;const h=peers.find(p=>!p.sameTab&&p.presence&&p.presence.h&&p.presence.s);
     if(h){const first=!found;found=true;NET.lost=0;const q=h.presence.s;
-      if(q!==NET.snap)try{if(!NET.snap||NET.status)NET.status='You are in. The host picks the track and starts.';apply(q)}catch(e){console.error(e)}
+      if(q!==NET.snap)try{if(!NET.snap||NET.status)NET.status='Choose your car while you wait.';apply(q)}catch(e){console.error(e)}
       const out=Array.isArray(q.pe)&&!q.pe.includes(NET.peer);
-      if(out&&num(q.hn)>=4)return back('That room is full.');
-      if(first&&out&&q.ph!=='menu')note('A match is running. You join the next one.')}else if(found&&!NET.lost)NET.lost=performance.now();
+      if(out&&Array.isArray(q.pl)&&q.pl.length>=4)return back('That room is full.');
+      if(!NET.ready)profileUI()}else if(found&&!NET.lost)NET.lost=performance.now();
   }));
   setTimeout(()=>{if(NET.code===code&&!found)back('No room with code '+code+' is open right now.')},6000);
   NET.off.push((i=>()=>clearInterval(i))(setInterval(()=>{if(NET.lost&&performance.now()-NET.lost>4000)back('The host left the room.')},500)));
 }
 const R=Math.round,r2=v=>Math.round(v*100)/100;
 function snapshot(){
-  return{n:++NET.seq,tr:track,ph:G.phase,t:r2(G.time),cn:r2(G.count),hn:G.hn,sk:G.cars.map(c=>c.skin),pe:G.cars.map(c=>c.peer||0),
+  return{n:++NET.seq,pl:humans().map(p=>[p.peer||0,p.name,p.av,p.col]),nm:G.cars.map(c=>c.name),co:G.cars.map(c=>c.color),tr:track,ph:G.phase,t:r2(G.time),cn:r2(G.count),hn:G.hn,sk:G.cars.map(c=>c.skin),pe:G.cars.map(c=>c.peer||0),
     C:G.cars.map(c=>[R(c.x),R(c.y),r2(c.a),R(c.vx),R(c.vy),r2(c.hp),c.pts,c.laps,r2(c.dead),TYPES.indexOf(c.item),r2(c.boost),r2(c.gun),c.i,c.prog,r2(c.slip),r2(c.safe),r2(c.stun),r2(c.mark||0)]),
     K:G.pickups.map(k=>k.wait>0?-1:TYPES.indexOf(k.type)),B:G.barrels.map(b=>[b.wait>0?1:0,...b.parts.flatMap(p=>[R(p.x),R(p.y)])]),
     D:G.drops.slice(-16).map(o=>[o.type==='bomb'?1:0,R(o.x),R(o.y)]),S:G.shots.slice(-12).map(o=>[['bullet','rocket','homing'].indexOf(o.kind),R(o.x),R(o.y),R(o.vx),R(o.vy),r2(o.a)]),
@@ -1386,12 +1447,12 @@ function snapshot(){
 function apply(s){
   const fresh=!NET.snap,old=NET.snap;NET.snap=s;if(!TRACKS[s.tr])return;
   if(s.tr!==track){setTrack(s.tr);NET.built=''}
-  const key=s.tr+s.sk.join()+s.pe.join();
+  const key=s.tr+s.sk.join()+s.pe.join()+s.nm?.join()+s.co?.join();
   if(NET.built!==key||old&&old.ph==='done'&&s.ph!=='done'){NET.built=key;ME=Math.max(0,s.pe.indexOf(NET.peer));
     G={cars:s.sk.map((v,id)=>newCar(START,0,skinOf(v),id,id<num(s.hn,1))),hn:num(s.hn,1),pickups:[],barrels:[],drops:[],shots:[],strikes:[],fx:[],skids:[],phase:'wait',count:3,time:0,winner:null,msg:'',msgT:0,shake:0};
-    reset.spots=true;lobbyUI();NET.first=true}
-  const menuNow=s.ph==='menu';if(menuNow!==!$('menu').hidden){$('menu').hidden=!menuNow;if(menuNow)pick(chosen)}
-  if(menuNow)lobbyUI();
+    reset.spots=true;G.cars.forEach((c,id)=>{c.name=clean(s.nm?.[id])||c.name;if(COLORS.includes(s.co?.[id]))c.color=s.co[id]});NET.first=true}
+  const menuNow=s.ph==='menu';if(NET.ready){if(menuNow!==!$('menu').hidden){$('menu').hidden=!menuNow;if(menuNow){pick(chosen);previews();shownTrack=''}}
+    if(menuNow)lobbyUI()}
   if(s.ph==='done'&&G.phase!=='done'){G.winT=0;G.winId=Math.max(0,num(s.w)|0);G.winner=G.cars[G.winId]?.name||''}
   G.phase=s.ph;G.time=num(s.t);G.count=num(s.cn);
   const was=mine()?.dead>0;
@@ -1424,9 +1485,9 @@ function remoteControls(){ // host: read what each friend is pressing
 }
 setInterval(()=>{if(!NET.room)return;
   if(NET.host){NET.room.presence({h:1,s:snapshot()}).catch(()=>{})}
-  else{const c=mine(),i=c&&playerInput(c);NET.room.presence({g:1,car:chosen,in:i?[r2(i.d),r2(i.m)]:null,use:NET.use,drop:NET.drop}).catch(()=>{})}
+  else{const c=mine(),i=c&&playerInput(c);if(NET.ready)NET.room.presence({g:1,name:PROFILE.name,av:PROFILE.av,col:PROFILE.col,car:chosen,in:i?[r2(i.d),r2(i.m)]:null,use:NET.use,drop:NET.drop}).catch(()=>{})}
 },66);
-$('create').onclick=createRoom;
+$('create').onclick=()=>{leave();askProfile(createRoom)};
 $('join').onclick=()=>{$('joinbox').hidden=false;$('codein').focus()};
 $('joingo').onclick=()=>joinRoom($('codein').value.trim());
 $('cpuless').onclick=()=>{cpuN=Math.max(0,cpus()-1);cpusChanged()};
