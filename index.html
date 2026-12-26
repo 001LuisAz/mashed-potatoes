@@ -73,6 +73,8 @@ button{font:600 14px system-ui,sans-serif;color:#fff;background:#000a;border:1px
 .tile.on{border-color:#ffc21a;background:#ffc21a33}
 #go{flex:none;margin-top:8px;background:#ffc21a;color:#111;border:0;border-radius:14px;font-size:18px;font-weight:900;padding:13px}
 #menu{overflow-y:auto}
+#ready{flex:none;margin:8px 0 4px;background:#2a3140;color:#fff;border:2px solid #fff6;border-radius:14px;font-size:18px;font-weight:900;padding:13px}
+#ready.on{background:#35c46a;border-color:#35c46a;color:#08210f}#ready[hidden]{display:none}#go:disabled{opacity:.45}#wait{text-align:center}
 #menu h3,#prof h3{font-size:13px;margin:8px 0 6px;text-transform:uppercase;letter-spacing:1px;opacity:.7}
 #menu #grid{min-height:180px}
 #menu #cards{flex:none;flex-wrap:nowrap;justify-content:flex-start;gap:8px;overflow-x:auto;touch-action:pan-x}
@@ -109,7 +111,7 @@ button{font:600 14px system-ui,sans-serif;color:#fff;background:#000a;border:1px
 <button id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
 <div id="toast" hidden></div>
 <div id="tracks" hidden><button id="back"></button></div>
-<div id="menu" hidden><button id="home">&lsaquo; Menu</button><h1 id="cartitle">Race lobby</h1><div id="lobby" hidden><div class="row"><span>Room <b id="code"></b></span><span class="cpu">CPUs <button id="cpuless" aria-label="Fewer computer cars">&minus;</button><b id="cpus"></b><button id="cpumore" aria-label="More computer cars">+</button></span></div><div id="players"></div><div id="netmsg"></div></div><h3>Your car</h3><div id="grid"></div><h3 id="maplabel">Pick the track</h3><div id="cards"></div><div id="mapinfo" hidden>Destruction derby coliseum, 4 minutes</div><button id="go">Start race</button><div id="wait" hidden>Waiting for the host to start&hellip;</div></div>
+<div id="menu" hidden><button id="home">&lsaquo; Menu</button><h1 id="cartitle">Race lobby</h1><div id="lobby" hidden><div class="row"><span>Room <b id="code"></b></span><span class="cpu">CPUs <button id="cpuless" aria-label="Fewer computer cars">&minus;</button><b id="cpus"></b><button id="cpumore" aria-label="More computer cars">+</button></span></div><div id="players"></div><div id="netmsg"></div></div><h3>Your car</h3><div id="grid"></div><h3 id="maplabel">Pick the track</h3><div id="cards"></div><div id="mapinfo" hidden>Destruction derby coliseum, 4 minutes</div><button id="go">Start race</button><button id="ready" aria-pressed="false" hidden>Ready</button><div id="wait" hidden>Waiting for the host to start&hellip;</div></div>
 <div id="prof" hidden><button id="pback">&lsaquo; Menu</button><h1>Who are you?</h1><input id="pname" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off" enterkeyhint="done"><h3>Avatar</h3><div id="avs"></div><button id="shuffle">More faces</button><h3>Color</h3><div id="cols"></div><button id="pgo">Continue</button></div>
 <div id="btns"><button id="reset">Restart</button><button id="mode"></button><button id="drop" disabled>Discard</button></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -557,7 +559,8 @@ function setMode(m){gm=m;try{localStorage.setItem('skidline-mode',m)}catch(e){}f
 const derby=()=>NET.host?gm==='derby':NET.snap?NET.snap.tr==='arena':false;
 const goLabel=()=>{$('go').textContent=derby()?'Start derby':'Start race';$('cartitle').textContent=derby()?'Derby lobby':'Race lobby'};
 $('m-race').onclick=()=>setMode('race');$('m-derby').onclick=()=>setMode('derby');setMode(gm);
-$('go').onclick=()=>{$('menu').hidden=true;reset();start()};
+$('go').onclick=()=>{if(NET.code&&NET.host&&!allReady())return;$('menu').hidden=true;reset();start()};
+$('ready').onclick=()=>{NET.rdy=!NET.rdy;lobbyUI()};
 $('home').onclick=()=>quit();
 $('back').onclick=()=>{$('tracks').hidden=true;$('menu').hidden=false};
 const cards=Object.entries(TRACKS).filter(([id])=>id!=='arena').map(([id,t])=>{const b=document.createElement('button'),c=document.createElement('canvas');b.className='card';b.id='track-'+id;c.width=400;c.height=250;
@@ -764,7 +767,7 @@ function step(dt,auto){
   G.msgT-=dt;G.shake=Math.max(0,G.shake-dt);
   for(const f of G.fx)f.t+=dt;G.fx=G.fx.filter(f=>f.t<f.life);
   const me=mine();
-  if(!NET.host)return guestStep(dt);
+  if(!NET.host){guestStep(dt);follow(dt);return}
   if(NET.room)remoteControls();
   if(G.phase==='count'){G.count-=dt;if(G.count<=0)G.phase='race'}
   if(G.phase==='race'||G.phase==='done'){
@@ -1358,14 +1361,15 @@ function drawGaps(){
   }
 }
 /* ---------- rooms: the host runs the race, friends send their controls and draw what the host sends ---------- */
-const NET={host:true,online:false,room:null,code:'',status:'',guests:[],use:0,drop:0,seq:0,ev:[],seen:0,snap:null,lost:0,off:[]};
+const NET={host:true,online:false,room:null,code:'',status:'',guests:[],use:0,drop:0,seq:0,rdy:false,ev:[],seen:0,snap:null,lost:0,off:[]};
 let cpuN=3;try{const v=localStorage.getItem('skidline-cpus');if(v!==null)cpuN=Math.max(0,Math.min(4,+v|0))}catch(e){}
 const num=(v,d=0)=>Number.isFinite(+v)?+v:d,skinOf=v=>Math.max(0,Math.min(CARS.length-1,num(v)|0));
 function humans(){ // the host decides who gets which colour: first come, first served
   const taken=new Set(),give=c=>{let k=colOf(c);if(taken.has(k))k=COLORS.findIndex((x,i)=>!taken.has(i));taken.add(k);return k};
   return[{skin:chosen,name:PROFILE.name||'Player 1',av:PROFILE.av,col:give(PROFILE.col)},
-    ...NET.guests.map((p,k)=>{const v=p.presence;return{skin:skinOf(v.car),peer:p.peer,name:clean(v.name)||'Player '+(k+2),av:faceOf(v.av),col:give(v.col)}})]}
-const lobbyPlayers=()=>NET.host?humans():(Array.isArray(NET.snap?.pl)?NET.snap.pl:[]).slice(0,4).map(([peer,name,av,col])=>({peer,name:clean(name),av:faceOf(av),col:colOf(col),me:peer===NET.peer}));
+    ...NET.guests.map((p,k)=>{const v=p.presence;return{skin:skinOf(v.car),peer:p.peer,name:clean(v.name)||'Player '+(k+2),av:faceOf(v.av),col:give(v.col),rdy:!!v.rdy}})]}
+const allReady=()=>humans().slice(1).every(p=>p.rdy);
+const lobbyPlayers=()=>NET.host?humans():(Array.isArray(NET.snap?.pl)?NET.snap.pl:[]).slice(0,4).map(([peer,name,av,col,rdy])=>({rdy:!!rdy,peer,name:clean(name),av:faceOf(av),col:colOf(col),me:peer===NET.peer}));
 const cpuMax=()=>Math.min(4,5-humans().length),cpus=()=>Math.min(cpuN,cpuMax());
 function note(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,4000)}
 let shownTrack='';
@@ -1375,10 +1379,14 @@ function lobbyUI(){
     $('code').textContent=NET.code;$('netmsg').textContent=NET.status;
     const people=lobbyPlayers(),n=NET.host?cpus():NET.snap?NET.snap.sk.length-num(NET.snap.hn,1):0;
     const chip=(av,name,color)=>{const e=document.createElement('div'),f=document.createElement('i'),t=document.createElement('span');e.className='who';f.textContent=av;f.style.borderColor=color;t.textContent=name;t.style.color=color;e.append(f,t);return e};
-    $('players').replaceChildren(...people.map((p,k)=>chip(p.av,p.name+((NET.host?!k:p.me)?' (you)':''),COLORS[p.col])),...Array.from({length:Math.max(0,n)},(_,k)=>chip('💻','CPU '+(k+1),'#8b93a5')));
+    $('players').replaceChildren(...people.map((p,k)=>chip(p.av,(k&&p.rdy?'✓ ':'')+p.name+((NET.host?!k:p.me)?' (you)':''),COLORS[p.col])),...Array.from({length:Math.max(0,n)},(_,k)=>chip('💻','CPU '+(k+1),'#8b93a5')));
     $('cpus').textContent=NET.host||NET.snap?Math.max(0,n):'-';
   }
   $('cpuless').hidden=$('cpumore').hidden=!NET.host;$('go').hidden=!NET.host;$('wait').hidden=NET.host;
+  const waiting=NET.host&&inRoom?humans().slice(1).filter(p=>!p.rdy).length:0;
+  $('go').disabled=!!waiting;if(waiting)$('go').textContent='Waiting for '+waiting+(waiting>1?' players':' player');
+  $('ready').hidden=NET.host||!NET.ready;$('ready').textContent=NET.rdy?'✓ Ready (tap to cancel)':'Ready';$('ready').classList.toggle('on',NET.rdy);$('ready').setAttribute('aria-pressed',NET.rdy);
+  $('wait').textContent=NET.rdy?'Waiting for the host to start\u2026':'Tap Ready so the host can start.';
   const d=derby();$('maplabel').textContent=d?'Arena':NET.host?'Pick the track':'Track (the host picks)';
   $('cards').hidden=d;$('mapinfo').hidden=!d;$('cards').classList.toggle('ro',!NET.host);
   for(const{id,c}of cards){const on=id===track;c.parentNode.classList.toggle('on',on);c.parentNode.setAttribute('aria-pressed',on)}
@@ -1398,7 +1406,7 @@ $('shuffle').onclick=()=>{shuffleFaces();profileUI()};
 $('pback').onclick=()=>quit();
 $('pgo').onclick=()=>{PROFILE.name=clean($('pname').value);if(!PROFILE.name){$('pname').focus();return note('Type your name first.')}
   try{localStorage.setItem('mashed-profile',JSON.stringify(PROFILE))}catch(e){}$('pname').blur();$('prof').hidden=true;after?.()};
-function leave(){for(const f of NET.off)try{f()}catch(e){}NET.off=[];try{NET.room?.leave()}catch(e){}$('prof').hidden=true;shownTrack='';Object.assign(NET,{ready:false,room:null,code:'',online:false,host:true,guests:[],snap:null,status:'',ev:[],seen:0,lost:0});ME=0;lobbyUI()}
+function leave(){for(const f of NET.off)try{f()}catch(e){}NET.off=[];try{NET.room?.leave()}catch(e){}$('prof').hidden=true;shownTrack='';Object.assign(NET,{ready:false,room:null,code:'',rdy:false,online:false,host:true,guests:[],snap:null,status:'',ev:[],seen:0,lost:0});ME=0;lobbyUI()}
 async function connect(code){
   const api=await window.claude?.use?.('room');if(!api)return null;
   try{return await api.join('skid-'+code)}catch(e){return null}
@@ -1411,7 +1419,7 @@ async function createRoom(){
   NET.off.push(room.onPeers(({peers})=>{
     const now=peers.filter(p=>!p.sameTab&&p.presence&&p.presence.g),keep=NET.guests.map(q=>now.find(p=>p.peer===q.peer)).filter(Boolean);
     for(const p of now)if(keep.length<3&&!keep.some(k=>k.peer===p.peer))keep.push(p);
-    const key=l=>l.map(p=>[p.peer,p.presence.car,p.presence.name,p.presence.av,p.presence.col].join()).join(';');const changed=key(keep)!==key(NET.guests);NET.guests=keep;
+    const key=l=>l.map(p=>[p.peer,p.presence.car,p.presence.name,p.presence.av,p.presence.col,p.presence.rdy].join()).join(';');const changed=key(keep)!==key(NET.guests);NET.guests=keep;
     if(changed&&(G.phase==='menu'||G.phase==='wait')){const ph=G.phase;reset();G.phase=ph;lobbyUI()}
   }));
   lobbyUI();
@@ -1437,7 +1445,7 @@ async function joinRoom(code){
 }
 const R=Math.round,r2=v=>Math.round(v*100)/100;
 function snapshot(){
-  return{n:++NET.seq,pl:humans().map(p=>[p.peer||0,p.name,p.av,p.col]),nm:G.cars.map(c=>c.name),co:G.cars.map(c=>c.color),tr:track,ph:G.phase,t:r2(G.time),cn:r2(G.count),hn:G.hn,sk:G.cars.map(c=>c.skin),pe:G.cars.map(c=>c.peer||0),
+  return{n:++NET.seq,pl:humans().map(p=>[p.peer||0,p.name,p.av,p.col,p.rdy?1:0]),nm:G.cars.map(c=>c.name),co:G.cars.map(c=>c.color),tr:track,ph:G.phase,t:r2(G.time),cn:r2(G.count),hn:G.hn,sk:G.cars.map(c=>c.skin),pe:G.cars.map(c=>c.peer||0),
     C:G.cars.map(c=>[R(c.x),R(c.y),r2(c.a),R(c.vx),R(c.vy),r2(c.hp),c.pts,c.laps,r2(c.dead),TYPES.indexOf(c.item),r2(c.boost),r2(c.gun),c.i,c.prog,r2(c.slip),r2(c.safe),r2(c.stun),r2(c.mark||0)]),
     K:G.pickups.map(k=>k.wait>0?-1:TYPES.indexOf(k.type)),B:G.barrels.map(b=>[b.wait>0?1:0,...b.parts.flatMap(p=>[R(p.x),R(p.y)])]),
     D:G.drops.slice(-16).map(o=>[o.type==='bomb'?1:0,R(o.x),R(o.y)]),S:G.shots.slice(-12).map(o=>[['bullet','rocket','homing'].indexOf(o.kind),R(o.x),R(o.y),R(o.vx),R(o.vy),r2(o.a)]),
@@ -1450,7 +1458,8 @@ function apply(s){
   if(NET.built!==key||old&&old.ph==='done'&&s.ph!=='done'){NET.built=key;ME=Math.max(0,s.pe.indexOf(NET.peer));
     G={cars:s.sk.map((v,id)=>newCar(START,0,skinOf(v),id,id<num(s.hn,1))),hn:num(s.hn,1),pickups:[],barrels:[],drops:[],shots:[],strikes:[],fx:[],skids:[],phase:'wait',count:3,time:0,winner:null,msg:'',msgT:0,shake:0};
     reset.spots=true;G.cars.forEach((c,id)=>{c.name=clean(s.nm?.[id])||c.name;if(COLORS.includes(s.co?.[id]))c.color=s.co[id]});NET.first=true}
-  const menuNow=s.ph==='menu';if(NET.ready){if(menuNow!==!$('menu').hidden){$('menu').hidden=!menuNow;if(menuNow){pick(chosen);previews();shownTrack=''}}
+  const menuNow=s.ph==='menu';if(!menuNow)NET.rdy=false; // ready up again after every match
+  if(NET.ready){if(menuNow!==!$('menu').hidden){$('menu').hidden=!menuNow;if(menuNow){pick(chosen);previews();shownTrack=''}}
     if(menuNow)lobbyUI()}
   if(s.ph==='done'&&G.phase!=='done'){G.winT=0;G.winId=Math.max(0,num(s.w)|0);G.winner=G.cars[G.winId]?.name||''}
   G.phase=s.ph;G.time=num(s.t);G.count=num(s.cn);
@@ -1484,7 +1493,7 @@ function remoteControls(){ // host: read what each friend is pressing
 }
 setInterval(()=>{if(!NET.room)return;
   if(NET.host){NET.room.presence({h:1,s:snapshot()}).catch(()=>{})}
-  else{const c=mine(),i=c&&playerInput(c);if(NET.ready)NET.room.presence({g:1,name:PROFILE.name,av:PROFILE.av,col:PROFILE.col,car:chosen,in:i?[r2(i.d),r2(i.m)]:null,use:NET.use,drop:NET.drop}).catch(()=>{})}
+  else{const c=mine(),i=c&&playerInput(c);if(NET.ready)NET.room.presence({g:1,name:PROFILE.name,av:PROFILE.av,col:PROFILE.col,car:chosen,rdy:NET.rdy?1:0,in:i?[r2(i.d),r2(i.m)]:null,use:NET.use,drop:NET.drop}).catch(()=>{})}
 },66);
 $('create').onclick=()=>{leave();askProfile(createRoom)};
 $('join').onclick=()=>{$('joinbox').hidden=false;$('codein').focus()};
