@@ -99,11 +99,12 @@ button{font:600 14px system-ui,sans-serif;color:#fff;background:#000a;border:1px
 #prof h1{font-size:24px;margin:44px 0 10px}
 #pback{position:absolute;left:10px;top:calc(8px + env(safe-area-inset-top));padding:8px 12px;border-radius:12px;border:2px solid #fff4;background:#fff1;color:#fff;font-size:14px;font-weight:700}
 #pname{flex:none;width:min(300px,100%);box-sizing:border-box;font-size:22px;font-weight:800;text-align:center;padding:10px;border-radius:14px;border:2px solid #fff4;background:#fff;color:#111;-webkit-user-select:text;user-select:text}
-#avs{display:grid;grid-template-columns:repeat(4,70px);gap:8px}
+#avs{display:grid;grid-template-columns:repeat(4,70px);gap:8px;flex:none;max-height:312px;overflow-y:auto;padding:6px;touch-action:pan-y;overscroll-behavior:contain}
 #avs button{height:70px;padding:0;border-radius:18px;border:3px solid transparent}
 #avs button.on{border-color:#ffd93d;transform:scale(1.08)}
 #shuffle{display:none}
 .face.face{background:#1d1b2e url(tex/potatoes.webp) 0 0/400% 400%}
+.face.face.two{background-image:url(tex/potatoes2.webp)}
 #shuffle{margin-top:6px;padding:6px 14px;border-radius:10px;border:2px solid #fff4;background:none;color:#fff;font-size:13px}
 #cols{display:grid;grid-template-columns:repeat(5,48px);gap:10px}
 #cols button{height:48px;border-radius:50%;border:4px solid #0000;padding:0}
@@ -501,9 +502,9 @@ let chosen=0;try{chosen=(+localStorage.getItem('skidline-car')||0)%CARS.length}c
 let ME=0;const mine=()=>G.cars[ME];
 const COLORS=['#ff4438','#4f8dff','#53d43c','#ffd21f','#ff8c1a','#b56cff','#ff6fc0','#35e0e8','#f2f4f8','#a0724a'];
 const COLOR_NAMES=['Red','Blue','Green','Yellow','Orange','Purple','Pink','Cyan','White','Brown'];
-// potato drivers, 4 x 4 in one picture
-const FACES=Array.from({length:16},(_,i)=>'p'+i),FACE_NAMES=['Pilot','Pirate','Astronaut','Punk','Ninja','Cowboy','Chef','Viking','Disco','Wizard','DJ','Knight','Professor','King','Racer','Fries'];
-function face(el,v){const i=+v.slice(1);el.classList.add('face');el.style.backgroundPosition=(i%4)*100/3+'% '+(i>>2)*100/3+'%'}
+// potato drivers: two pictures of 4 x 4
+const FACES=Array.from({length:32},(_,i)=>'p'+i),FACE_NAMES=['Pilot','Pirate','Astronaut','Punk','Ninja','Cowboy','Chef','Viking','Disco','Wizard','DJ','Knight','Professor','King','Racer','Fries','Diver','Vampire','Robot','Zombie','Samurai','Firefighter','Detective','Surfer','Rockstar','Pharaoh','Gardener','Boxer','Santa','Alien','Skater','Unicorn'];
+function face(el,v){const i=+v.slice(1);el.classList.add('face');if(i>15)el.classList.add('two');el.style.backgroundPosition=(i%4)*100/3+'% '+((i%16)>>2)*100/3+'%'}
 const clean=v=>String(v??'').replace(/[<>&"'`]/g,'').replace(/\s+/g,' ').trim().slice(0,12);
 const faceOf=v=>FACES.includes(v)?v:'p0',colOf=v=>Number.isInteger(v)&&v>=0&&v<COLORS.length?v:0;
 const PROFILE={name:'',av:FACES[Math.random()*FACES.length|0],col:0};
@@ -1440,7 +1441,7 @@ function lobbyUI(){
     $('code').textContent=NET.code;$('netmsg').textContent=NET.status;
     const people=lobbyPlayers(),n=NET.host?cpus():NET.snap?NET.snap.sk.length-num(NET.snap.hn,1):0;
     const chip=(av,name,color)=>{const e=document.createElement('div'),f=document.createElement('i'),t=document.createElement('span');e.className='who';face(f,av);f.style.borderColor=color;t.textContent=name;t.style.color=color;e.append(f,t);return e};
-    $('players').replaceChildren(...people.map((p,k)=>chip(p.av,(k&&p.rdy?'✓ ':'')+p.name+((NET.host?!k:p.me)?' (you)':''),COLORS[p.col])),...Array.from({length:Math.max(0,n)},(_,k)=>chip('p'+(15-k),'CPU '+(k+1),'#8b93a5')));
+    $('players').replaceChildren(...people.map((p,k)=>chip(p.av,(k&&p.rdy?'✓ ':'')+p.name+((NET.host?!k:p.me)?' (you)':''),COLORS[p.col])),...Array.from({length:Math.max(0,n)},(_,k)=>chip('p'+(31-k*5),'CPU '+(k+1),'#8b93a5')));
     $('cpus').textContent=NET.host||NET.snap?Math.max(0,n):'-';
   }
   $('cpuless').hidden=$('cpumore').hidden=!NET.host;$('go').hidden=!NET.host;$('wait').hidden=NET.host;
