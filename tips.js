@@ -28,16 +28,17 @@ function tick(now){
   running=!!playing;
   const on=playing&&games<=2&&$('menu').hidden&&$('title').hidden&&$('tracks').hidden&&$('prof').hidden&&c.dead<=0;
   if(!on){slow=held=0;item=null;return show('')}
-  // standing still or crawling; reversing is a choice, so it gets no tip
+  // the driving tip is only for someone who is being left behind: never at the start, never when reversing
   const forward=c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a),speed=Math.hypot(c.vx,c.vy);
-  if(G.phase==='count')slow=touch?0:1.5;else if(c.stun>0||forward<-20)slow=0;else slow=speed<120?slow+dt:0;
+  const behind=ARENA()||G.cars.some(o=>o!==c&&o.prog-c.prog>8);
+  slow=G.phase==='race'&&G.time>3&&behind&&c.stun<=0&&forward>-20&&speed<120?slow+dt:0;
   if(c.item!==item){item=c.item;held=0;kind==='two'&&show('')}else if(item)held+=dt;
   // the power tip: after 5 seconds unused, once more 5 seconds later, twice per match
   let power=false;
   if(item){const n=held>=13?2:held>=5?1:0;
     if(kind==='two')power=held<8||held>=13&&held<16;
     else if(shows<2&&(n===1&&held<8||n===2&&held<16)){power=true;shows++}}
-  show(slow>1.4?'drag':power?'two':'');
+  show(slow>(ARENA()?5:1.5)?'drag':power?'two':'');
   if(kind==='drag')aim(c);
 }
 requestAnimationFrame(tick);
