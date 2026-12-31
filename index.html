@@ -73,10 +73,10 @@ button{font:600 14px system-ui,sans-serif;color:#fff;background:#000a;border:1px
 .tile.on{border-color:#ffc21a;background:#ffc21a33}
 #go{flex:none;margin-top:8px;background:#ffc21a;color:#111;border:0;border-radius:14px;font-size:18px;font-weight:900;padding:13px}
 #menu{overflow-y:auto}
-#tip{position:fixed;z-index:4;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;width:max-content;max-width:86vw;padding:10px 16px;border-radius:18px;background:#14121fcc;color:#fff;text-align:center;font-size:15px;pointer-events:none}
+#tip{position:fixed;z-index:4;left:50%;top:calc(17% + env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;width:max-content;max-width:52vw;padding:6px 10px;border-radius:14px;background:#14121f73;color:#fff;text-align:center;font-size:12px;line-height:1.25;text-shadow:0 1px 3px #000;pointer-events:none;opacity:.85}
 #tip[hidden]{display:none}#tip span{color:#ffd93d;font-weight:800}
 #tip .swipe{animation:swipe 1.3s ease-in-out infinite}#tip .tap{animation:tap 1s ease-in-out infinite}#tip .ring{animation:ring 1s ease-in-out infinite}
-@keyframes swipe{0%{transform:translateY(0);opacity:0}15%{opacity:1}80%{transform:translateY(-44px);opacity:1}100%{transform:translateY(-44px);opacity:0}}
+@keyframes swipe{0%{transform:translateY(22px);opacity:0}15%{opacity:1}80%{transform:translateY(-22px);opacity:1}100%{transform:translateY(-22px);opacity:0}}
 @keyframes tap{0%,100%{transform:translateY(-6px)}45%,60%{transform:translateY(3px)}}
 @keyframes ring{0%,35%{opacity:0}50%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#tip *{animation:none!important}}
@@ -520,7 +520,7 @@ function reset(keep){
   if(keep)skins.push(...keep.slice(people.length,want));
   for(const i of pool)if(skins.length<want&&!skins.some(k=>k===i||CARS[k][1].slice(0,3)===CARS[i][1].slice(0,3)))skins.push(i);
   for(const i of pool)if(skins.length<want&&!skins.includes(i))skins.push(i);
-  G={cars:skins.map((k,id)=>newCar(START,GRID[[2,1,3,0,4][id]],k,id,id<people.length)),hn:people.length,pickups,barrels,drops:[],shots:[],strikes:[],fx:[],skids:[],phase:'wait',count:3,time:0,winner:null,msg:'',msgT:0,shake:0};
+  G={cars:skins.map((k,id)=>newCar(START,GRID[[2,1,3,0,4][id]]||0,k,id,id<people.length)),hn:people.length,pickups,barrels,drops:[],shots:[],strikes:[],fx:[],skids:[],phase:'wait',count:3,time:0,winner:null,msg:'',msgT:0,shake:0};
   const free=COLORS.map((c,i)=>i).filter(i=>!people.some(p=>p.col===i));
   G.cars.forEach((c,id)=>{const p=people[id];c.name=p?p.name:CARS[c.skin][0];c.color=COLORS[p?p.col:free[id-people.length]];c.peer=p?.peer||null;if(ARENA())arenaPlace(c,around(760,Math.PI/2+id/G.cars.length*TAU))});
   touch=null;cam={x:0,y:0,z:1};follow(0,true);
@@ -528,13 +528,13 @@ function reset(keep){
 
 let W,H,Z,touch=null,cam={x:0,y:0,z:1};
 // zoom limits relative to the normal view, and screen margins (px) a car must stay inside
-const ZOUT=.66,ZIN=1.35,MX=28,MY=95;
+const ZOUT=.57,ZIN=1.35,MX=28,MY=95;
 const alive=()=>G.cars.filter(c=>c.dead<=0);
 const median=v=>{v=[...v].sort((a,b)=>a-b);const n=v.length;return(v[(n-1)>>1]+v[n>>1])/2};
 // view centre leans towards the majority; hx, hy = how far the farthest car is from it
 const box=list=>{const xs=list.map(c=>c.x),ys=list.map(c=>c.y),mid=v=>.7*median(v)+.3*(Math.min(...v)+Math.max(...v))/2,x=mid(xs),y=mid(ys);
   return{x,y,hx:Math.max(...xs.map(v=>Math.abs(v-x))),hy:Math.max(...ys.map(v=>Math.abs(v-y)))}};
-const spread=b=>NET.online&&G.hn>1?Math.max(b.hx/380,b.hy/620):Math.max(b.hx/((W/2-MX)/(Z*ZOUT)),b.hy/((H/2-MY)/(Z*ZOUT))); // 1 = the widest the camera can go
+const spread=b=>NET.online&&G.hn>1?Math.max(b.hx/440,b.hy/720):Math.max(b.hx/((W/2-MX)/(Z*ZOUT)),b.hy/((H/2-MY)/(Z*ZOUT))); // 1 = the widest the camera can go
 // the car that would be cut: furthest from the pack; with only two left, the one behind
 function straggler(list){
   if(list.length===2)return list[0].prog<list[1].prog?list[0]:list[1];
@@ -565,7 +565,7 @@ function follow(dt,snap){
   const l=alive();if(!l.length)return;
   const b=box(l),vx=l.reduce((t,c)=>t+c.vx,0)/l.length,vy=l.reduce((t,c)=>t+c.vy,0)/l.length;
   // online: every screen, big or small, must be able to show the whole shared limit
-  const far=NET.online&&G.hn>1?Math.min(Z*ZOUT,(W/2-MX)/380,(H/2-MY)/620):Z*ZOUT;
+  const far=NET.online&&G.hn>1?Math.min(Z*ZOUT,(W/2-MX)/440,(H/2-MY)/720):Z*ZOUT;
   const want=Math.max(far,Math.min(Z*ZIN,(W/2-MX-20)/(b.hx||1),(H/2-MY-20)/(b.hy||1)));
   const k=snap?1:1-Math.exp(-5*dt);
   cam.x+=(b.x+vx*.2-cam.x)*k;cam.y+=(b.y+vy*.2-cam.y)*k;
@@ -1326,7 +1326,7 @@ function hud(){
   $('startbtn').hidden=!(NET.host&&G.phase==='wait'&&$('menu').hidden&&$('tracks').hidden);
   const me=mine();
   $('time').textContent=ARENA()?fmt(Math.max(0,TIME-G.time)):fmt(G.time);
-  const rows=standings(),lv=rows.map(c=>c.pts+':'+c.skin+':'+c.id+c.name).join()+me.laps+track;
+  const rows=[...G.cars].sort((a,b)=>b.pts-a.pts||a.id-b.id),lv=rows.map(c=>c.pts+':'+c.skin+':'+c.id+c.name).join()+me.laps+track;
   if(lv!==$('lives').dataset.v){$('lives').dataset.v=lv;$('lives').innerHTML='<b>'+(ARENA()?'Derby':'Lap '+Math.min(LAPS,me.laps+1)+'/'+LAPS)+'</b>'+rows.map(c=>'<div style="color:'+c.color+'"><b>'+c.pts.toLocaleString('en-US')+'</b> '+c.name+'</div>').join('')}
   $('hp').style.cssText='width:'+me.hp+'%;background:'+(me.hp>50?'#4ade5a':me.hp>25?'#ffc21a':'#f04438');
   $('big').textContent=G.phase==='count'?Math.ceil(G.count):G.phase==='race'&&G.time<.8?'GO!':'';
@@ -1415,15 +1415,16 @@ function drawGaps(){
 }
 /* ---------- rooms: the host runs the race, friends send their controls and draw what the host sends ---------- */
 const NET={host:true,online:false,room:null,code:'',status:'',guests:[],use:0,drop:0,seq:0,rdy:false,ev:[],seen:0,snap:null,lost:0,off:[]};
-let cpuN=3;try{const v=localStorage.getItem('skidline-cpus');if(v!==null)cpuN=Math.max(0,Math.min(4,+v|0))}catch(e){}
+let cpuN=3;try{const v=localStorage.getItem('skidline-cpus');if(v!==null)cpuN=Math.max(0,Math.min(6,+v|0))}catch(e){}
 const num=(v,d=0)=>Number.isFinite(+v)?+v:d,skinOf=v=>Math.max(0,Math.min(CARS.length-1,num(v)|0));
 function humans(){ // the host decides who gets which colour: first come, first served
   const taken=new Set(),give=c=>{let k=colOf(c);if(taken.has(k))k=COLORS.findIndex((x,i)=>!taken.has(i));taken.add(k);return k};
   return[{skin:chosen,name:PROFILE.name||'Player 1',av:PROFILE.av,col:give(PROFILE.col)},
-    ...NET.guests.map((p,k)=>{const v=p.presence;return{skin:skinOf(v.car),peer:p.peer,name:clean(v.name)||'Player '+(k+2),av:faceOf(v.av),col:give(v.col),rdy:!!v.rdy}})]}
+    ...NET.guests.map((p,k)=>{const v=p.presence;return{skin:skinOf(v.car),peer:p.peer,name:clean(v.name)||'Player '+(k+2),av:faceOf(v.av),col:give(v.col),rdy:!!v.rdy}})].slice(0,maxP())}
 const allReady=()=>humans().slice(1).every(p=>p.rdy);
-const lobbyPlayers=()=>NET.host?humans():(Array.isArray(NET.snap?.pl)?NET.snap.pl:[]).slice(0,4).map(([peer,name,av,col,rdy])=>({rdy:!!rdy,peer,name:clean(name),av:faceOf(av),col:colOf(col),me:peer===NET.peer}));
-const cpuMax=()=>Math.min(4,5-humans().length),cpus=()=>Math.min(cpuN,cpuMax());
+const lobbyPlayers=()=>NET.host?humans():(Array.isArray(NET.snap?.pl)?NET.snap.pl:[]).slice(0,7).map(([peer,name,av,col,rdy])=>({rdy:!!rdy,peer,name:clean(name),av:faceOf(av),col:colOf(col),me:peer===NET.peer}));
+const maxP=()=>derby()?7:4;
+const cpuMax=()=>maxP()-humans().length,cpus=()=>Math.min(cpuN,cpuMax());
 function note(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,4000)}
 let shownTrack='';
 function lobbyUI(){
@@ -1490,7 +1491,7 @@ async function joinRoom(code){
     if(h){const first=!found;found=true;NET.lost=0;const q=h.presence.s;
       if(q!==NET.snap)try{if(!NET.snap||NET.status)NET.status='Choose your car while you wait.';apply(q)}catch(e){console.error(e)}
       const out=Array.isArray(q.pe)&&!q.pe.includes(NET.peer);
-      if(out&&Array.isArray(q.pl)&&q.pl.length>=4)return back('That room is full.');
+      if(out&&Array.isArray(q.pl)&&q.pl.length>=maxP())return back('That room is full.');
       if(!NET.ready)profileUI()}else if(found&&!NET.lost)NET.lost=performance.now();
   }));
   setTimeout(()=>{if(NET.code===code&&!found)back('No room with code '+code+' is open right now.')},6000);

@@ -73,7 +73,7 @@ btn.onclick=()=>{muted=!muted;init();master.gain.value=muted?0:1;try{localStorag
 document.body.append(btn);
 addEventListener('pointerdown',init,true);addEventListener('keydown',init,true);
 addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b||b===btn||!ctx)return;
-  play(b.matches('.tile,.card,#avs button,#cols button')?'tick':'click',.9,.04)},true);
+  play(b.matches('.tile,.card,#avs button,#cols button')?'tick':'click',.5,.04)},true);
 document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else ctx.resume()});
 window.Sound={init,play,state:()=>({track:curName,ctx:ctx&&ctx.state,loaded:Object.keys(bufs)})};
 requestAnimationFrame(tick);
