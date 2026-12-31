@@ -1440,8 +1440,8 @@ function lobbyUI(){
   if(inRoom){
     $('code').textContent=NET.code;$('netmsg').textContent=NET.status;
     const people=lobbyPlayers(),n=NET.host?cpus():NET.snap?NET.snap.sk.length-num(NET.snap.hn,1):0;
-    const chip=(av,name,color)=>{const e=document.createElement('div'),f=document.createElement('i'),t=document.createElement('span');e.className='who';face(f,av);f.style.borderColor=color;t.textContent=name;t.style.color=color;e.append(f,t);return e};
-    $('players').replaceChildren(...people.map((p,k)=>chip(p.av,(k&&p.rdy?'✓ ':'')+p.name+((NET.host?!k:p.me)?' (you)':''),COLORS[p.col])),...Array.from({length:Math.max(0,n)},(_,k)=>chip('p'+(31-k*5),'CPU '+(k+1),'#8b93a5')));
+    const chip=(av,name,color)=>{const e=document.createElement('div'),f=document.createElement('i'),t=document.createElement('span');e.className='who';if(av==='💻')f.textContent=av;else face(f,av);f.style.borderColor=color;t.textContent=name;t.style.color=color;e.append(f,t);return e};
+    $('players').replaceChildren(...people.map((p,k)=>chip(p.av,(k&&p.rdy?'✓ ':'')+p.name+((NET.host?!k:p.me)?' (you)':''),COLORS[p.col])),...Array.from({length:Math.max(0,n)},(_,k)=>chip('💻','CPU '+(k+1),'#8b93a5')));
     $('cpus').textContent=NET.host||NET.snap?Math.max(0,n):'-';
   }
   $('cpuless').hidden=$('cpumore').hidden=!NET.host;$('go').hidden=!NET.host;$('wait').hidden=NET.host;
